@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cosmologytda"
+version = "0.1.0"
+description = "Topological Data Analysis for Cosmology"
+requires-python = ">=3.11"
+dependencies = [
+    "h5py",
+    "numpy",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
