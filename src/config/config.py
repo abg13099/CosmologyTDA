@@ -18,4 +18,20 @@ class CamelsConfig:
 
     @property
     def snapshot_path(self) -> Path:
-        return RAW_DATA_DIR / self.suite / self.dataset_type / self.realization / self.snapshot_name
+        return (
+            RAW_DATA_DIR
+            / self.suite
+            / self.dataset_type
+            / self.realization
+            / self.snapshot_name
+        )
+
+    @property
+    def preprocessed_path(self) -> Path:
+        return (
+            PREPROCESSED_DATA_DIR
+            / self.suite
+            / self.dataset_type
+            / self.realization
+            / "healpix_shells.npz"
+        )
