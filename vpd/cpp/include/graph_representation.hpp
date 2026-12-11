@@ -6,7 +6,7 @@
 
 class GraphRepresentation {
 public:
-    GraphRepresentation(Heat_Kernel &kernel, bool normalized_lambdas) : dim(kernel.dim), resolution(kernel.resolution), ppa(kernel.ppa), n(kernel.n), normalized_lambdas(normalized_lambdas) {}
+    GraphRepresentation(Heat_Kernel &kernel, bool normalized_lambdas, double anchor_weight) : dim(kernel.dim), resolution(kernel.resolution), ppa(kernel.ppa), n(kernel.n), normalized_lambdas(normalized_lambdas), anchor_weight(anchor_weight) {}
     virtual ~GraphRepresentation () = default;
 
     int dim;
@@ -15,6 +15,7 @@ public:
     int n;
     bool normalized_lambdas;
     double scale;
+    double anchor_weight;
 
     std::array<double, 2> node_at(int index) const;
     double dist_to_diagonal_grid(const std::array<double, 2>& p) const;

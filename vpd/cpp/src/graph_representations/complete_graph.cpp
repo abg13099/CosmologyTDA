@@ -18,7 +18,7 @@ double CompleteGraph::laplacian_symbol(const double* theta) const{
                 // If adding op everytime to global counter is too slow, switch to batched local counter
             }
             
-            double edge_weight = dist_to_diagonal_grid(this->node_at(i));
+            double edge_weight = anchor_weight * dist_to_diagonal_grid(this->node_at(i));
             result += 2 * edge_weight * (1.0 - std::cos(theta[i]));
             
         }
@@ -39,7 +39,7 @@ double CompleteGraph::delta_laplacian_symbol(const double* theta, int k, double 
         delta += 2 * weight * (std::cos(current_val - theta[i]) - std::cos(proposed_val - theta[i]));
     }
 
-    double weight = dist_to_diagonal_grid(k_node);
+    double weight = anchor_weight * dist_to_diagonal_grid(k_node);
     delta += 2 * weight * (std::cos(current_val) - std::cos(proposed_val));
     
     return delta * this->scale;
@@ -60,7 +60,7 @@ double CompleteGraph::compute_total_edge_weights() const {
                 }
             }
 
-            double edge_weight = dist_to_diagonal_grid(this->node_at(i));
+            double edge_weight = anchor_weight * dist_to_diagonal_grid(this->node_at(i));
             total += 2 * edge_weight;
         }
     }
@@ -86,7 +86,7 @@ void CompleteGraph::grad_laplacian_symbol(const double* theta, double* grad) con
             }
             
             
-            double weight = dist_to_diagonal_grid(this->node_at(i));
+            double weight = anchor_weight * dist_to_diagonal_grid(this->node_at(i));
             d_i += 2 * weight * std::sin(theta[i]);
             grad[i] = d_i * this->scale;
         }

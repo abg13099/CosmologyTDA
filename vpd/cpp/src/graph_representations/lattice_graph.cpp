@@ -27,7 +27,7 @@ double LatticeGraph::laplacian_symbol(const double* theta) const {
 
             if (this->n == 1) {
                 if (coords[1] == 1) {
-                    result += 2 * edge_weight * (1 - std::cos(theta_i));
+                    result += anchor_weight * 2 * edge_weight * (1 - std::cos(theta_i));
                 } else {
                     diff = theta_i - theta[i - 1];
                     result += 2 * edge_weight * (1 - std::cos(diff));
@@ -42,7 +42,7 @@ double LatticeGraph::laplacian_symbol(const double* theta) const {
                     result += 2 * edge_weight * (1 - std::cos(diff));
                 }
                 if (coords[0] + 1 == coords[1]) {
-                    result += 2 * edge_weight * (1 - std::cos(theta_i));
+                    result += anchor_weight * 2 * edge_weight * (1 - std::cos(theta_i));
                 }
             }
         }
@@ -56,24 +56,24 @@ double LatticeGraph::delta_laplacian_symbol(const double*theta, int k, double pr
     double current_val = theta[k];
     std::array<double, 2> coords = node_xy_indices(k); 
     const double edge_weight = std::sqrt(1.0 / (this->resolution * this->resolution)); 
-    const double w = 2 * edge_weight;
+    const double weight = 2 * edge_weight;
 
     double current_diff;
     double proposed_diff;
     
     if (this->n == 1) {
         if (coords[1] == 1) {
-            delta += w * (std::cos(current_val) - std::cos(proposed_val));
+            delta += anchor_weight * weight * (std::cos(current_val) - std::cos(proposed_val));
         } else {
             current_diff = current_val - theta[k - 1];
             proposed_diff = proposed_val - theta[k - 1];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
         }
 
         if (coords[1] < this->ppa) {
             current_diff = current_val - theta[k + 1];
             proposed_diff = proposed_val - theta[k + 1];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
         }
     } else if (this->n == 2) {
         bool diagonal = false;
@@ -81,26 +81,26 @@ double LatticeGraph::delta_laplacian_symbol(const double*theta, int k, double pr
         if (coords[0] > 0) { // Left
             current_diff = current_val - theta[k - 1]; 
             proposed_diff = proposed_val - theta[k - 1];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
         } 
 
         if (coords[1] + 1 < this->ppa) { // Up
             current_diff = current_val - theta[k + static_cast<int>(coords[1])];
             proposed_diff = proposed_val - theta[k + static_cast<int>(coords[1])];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
         }
 
         if (coords[0] + 1 < coords[1]) { // Right and Down
             current_diff = current_val - theta[k + 1];
             proposed_diff = proposed_val - theta[k + 1];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
             current_diff = current_val - theta[k - static_cast<int>(coords[1]) + 1]; // Down
             proposed_diff = proposed_val - theta[k - static_cast<int>(coords[1]) + 1];
-            delta += w * (std::cos(current_diff) - std::cos(proposed_diff));
+            delta += weight * (std::cos(current_diff) - std::cos(proposed_diff));
         } else diagonal = true; // this node sits one step from the (quotiented) diagonal
 
         if(diagonal) {
-            delta += w * (std::cos(current_val) - std::cos(proposed_val));
+            delta += anchor_weight * weight * (std::cos(current_val) - std::cos(proposed_val));
         }
     }
 
@@ -109,7 +109,7 @@ double LatticeGraph::delta_laplacian_symbol(const double*theta, int k, double pr
 
 void LatticeGraph::grad_laplacian_symbol(const double* theta, double* grad) const {
     const double edge_weight = std::sqrt(1.0 / (this->resolution * this->resolution)); 
-    const double w = 2 * edge_weight;
+    const double weight = 2 * edge_weight;
 #pragma omp parallel
     {
 #pragma omp for schedule(static)
@@ -122,38 +122,38 @@ void LatticeGraph::grad_laplacian_symbol(const double* theta, double* grad) cons
 
             if (this->n == 1) {
                 if (coords[1] == 1) {
-                    d_i += w * std::sin(theta_i);
+                    d_i += anchor_weight * weight * std::sin(theta_i);
                 } else {
                     diff = theta_i - theta[i - 1];
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                 }
 
                 if (coords[1] < this->ppa) {
                     diff = theta_i - theta[i + 1];
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                 }
             } else if (this->n == 2) {
                 bool diagonal = false;
 
                 if (coords[0] > 0) { // Left
                     diff = theta_i - theta[i - 1]; 
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                 } 
 
                 if (coords[1] + 1 < this->ppa) { // Up
                     diff = theta_i - theta[i + static_cast<int>(coords[1])];
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                 }
 
                 if (coords[0] + 1 < coords[1]) { // Right and Down
                     diff = theta_i - theta[i + 1];
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                     diff = theta_i - theta[i - static_cast<int>(coords[1]) + 1]; // Down
-                    d_i += w * std::sin(diff);
+                    d_i += weight * std::sin(diff);
                 } else diagonal = true; // this node sits one step from the (quotiented) diagonal
 
                 if (diagonal) {
-                    d_i += w * std::sin(theta_i);
+                    d_i += anchor_weight * weight * std::sin(theta_i);
                 }
             }
 
@@ -173,15 +173,12 @@ double LatticeGraph::compute_total_edge_weights() const {
 #pragma omp for schedule(dynamic)
         for (int i = 0; i < n; ++i) {
             std::array<double, 2> coords = node_xy_indices(i);
-
             if (this->n == 1) {
-                total += edge_weight; 
+                total += (coords[1] == 1) ? anchor_weight * edge_weight : edge_weight;
             } else if (this->n == 2) {
-                if (coords[0] > 0) total += edge_weight; 
-                if (coords[1] + 1 < this->ppa) total += edge_weight; 
-                if (coords[0] + 1 == coords[1]) {
-                    total += edge_weight; // diagonal edge
-                }
+                if (coords[0] > 0) total += edge_weight;
+                if (coords[1] + 1 < this->ppa) total += edge_weight;
+                if (coords[0] + 1 == coords[1]) total += anchor_weight * edge_weight;
             }
         }
     }

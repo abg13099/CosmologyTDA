@@ -30,6 +30,7 @@ def sample_kernel(cfg: VPDConfig, *, show_progress: bool = True):
         normalized_lambdas=cfg.graph.normalized_lambdas,
         seed=cfg.seed,
         graph_representation_type=cfg.graph.build(),
+        anchor_weight=cfg.graph.anchor_weight,
     )
     if show_progress:
         return build_with_progress(sampler, config_line=f"Building heat kernel: {summarize(cfg)}")

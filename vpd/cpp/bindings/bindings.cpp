@@ -59,7 +59,8 @@ PYBIND11_MODULE(_cpp, m) {
         py::arg("multiplier"),
         py::arg("normalized_lambdas") = true,
         py::arg("seed") = 42,
-        py::arg("graph_representation_type") = Graph_Representation_Type::LATTICE)
+        py::arg("graph_representation_type") = Graph_Representation_Type::LATTICE,
+        py::arg("anchor_weight") = 1.0)
     .def("build", &SamplingMethod::build, py::call_guard<py::gil_scoped_release>())
     .def_property_readonly("completed_ops", &SamplingMethod::completed_ops)
     .def_property_readonly("total_ops", &SamplingMethod::total_ops)

@@ -62,6 +62,12 @@ MultiplierConfig = Union[BandpassMultiplierConfig, HeatMultiplierConfig, MaternM
 class GraphConfig:
     kind: Literal["lattice", "complete"] = "lattice"
     normalized_lambdas: bool = True
+    anchor_weight: float = 1.0
+
+    def __post_init__(self):
+        _coerce_floats(self, "anchor_weight")
+        if not self.anchor_weight >= 0.0:
+            raise ValueError(f"anchor_weight must be >= 0, got {self.anchor_weight!r}")
 
     def build(self):
         from vpd import Graph_Representation

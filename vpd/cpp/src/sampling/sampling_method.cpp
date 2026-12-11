@@ -18,10 +18,14 @@ void SamplingMethod::init(
     std::shared_ptr<FourierMultiplier> multiplier,
     bool normalized_lambdas,
     int seed,
-    Graph_Representation_Type graph_representation_type)
+    Graph_Representation_Type graph_representation_type,
+    double anchor_weight)
 {
     if (!multiplier) {
         throw std::invalid_argument("SamplingMethod::init requires a non-null multiplier");
+    }
+    if (!std::isfinite(anchor_weight) || anchor_weight < 0.0) {
+        throw std::invalid_argument("anchor_weight must be finite and >= 0");
     }
     this->multiplier = std::move(multiplier);
     this->kernel = std::move(kernel);
@@ -29,10 +33,10 @@ void SamplingMethod::init(
     this->normalized_lambdas = normalized_lambdas;
     switch (graph_representation_type) {
         case Graph_Representation_Type::COMPLETE:
-            this->graph = std::make_unique<CompleteGraph>(*(this->kernel), normalized_lambdas);
+            this->graph = std::make_unique<CompleteGraph>(*(this->kernel), normalized_lambdas, anchor_weight);
             break;
         case Graph_Representation_Type::LATTICE:
-            this->graph = std::make_unique<LatticeGraph>(*(this->kernel), normalized_lambdas);
+            this->graph = std::make_unique<LatticeGraph>(*(this->kernel), normalized_lambdas, anchor_weight);
             break;
     }
     this->edge_weight_total = this->graph->compute_total_edge_weights();

@@ -26,7 +26,8 @@ public:
         std::shared_ptr<FourierMultiplier> multiplier,
         bool normalized_lambdas = true,
         int seed = 42,
-        Graph_Representation_Type graph_representation_type = Graph_Representation_Type::LATTICE
+        Graph_Representation_Type graph_representation_type = Graph_Representation_Type::LATTICE,
+        double anchor_weight = 1.0
     );
 
     std::shared_ptr<Heat_Kernel> build();

@@ -5,7 +5,7 @@
 
 class CompleteGraph : public GraphRepresentation {
 public: 
-    CompleteGraph(Heat_Kernel &kernel, bool normalized_lambdas) : GraphRepresentation(kernel, normalized_lambdas) {
+    CompleteGraph(Heat_Kernel &kernel, bool normalized_lambdas, double anchor_weight) : GraphRepresentation(kernel, normalized_lambdas, anchor_weight) {
         this->scale = (normalized_lambdas) ? 1.0 / compute_total_edge_weights() : 1.0;
     }
 
