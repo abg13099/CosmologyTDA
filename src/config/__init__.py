@@ -13,5 +13,17 @@ from .persistence_config import (
 )
 
 from .vpd_config import (
-    VPDConfig
+    BandpassMultiplierConfig,
+    GraphConfig,
+    HeatMultiplierConfig,
+    KernelConfig,
+    MALASamplerConfig,
+    MaternMultiplierConfig,
+    MetropolisHastingsSamplerConfig,
+    MultiplierConfig,
+    RandomSamplerConfig,
+    RejectionSamplerConfig,
+    SamplerConfig,
+    SobolevMultiplierConfig,
+    VPDConfig,
 )
