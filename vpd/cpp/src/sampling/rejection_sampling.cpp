@@ -76,7 +76,7 @@ void RejectionSampling::sample() {
             const double log_weight = multiplier->log_value(lambda);
             const double weight = std::exp(log_weight);
             if (std::log(acceptance_dist(gen)) <= log_weight - log_bound) {
-                weights[r] = weight;
+                weights[r] = lambda;
                 accept_attempt();
                 break;
             }

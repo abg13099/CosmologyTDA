@@ -83,8 +83,10 @@ void MALASampling::sample() {
     for (int r = 0; r < kernel->R; ++r) {
         for (int s = 0; s < this->mala_thinning; ++s) mala_pass(false);
         std::copy(curr_thetas.begin(), curr_thetas.end(), total_thetas.begin() + r * kernel->dim);
+        weights[r] = curr_lambda;
     }
-    kernel->thetas = total_thetas;
+    kernel->thetas = std::move(total_thetas);
+    kernel->weights = std::move(weights);
 }
 
 void MALASampling::reset_progress() {
