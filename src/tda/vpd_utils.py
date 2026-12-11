@@ -3,6 +3,5 @@ import tqdm
 
 from config import VPDConfig
 
-CACHE_DIR = ... 
 
 

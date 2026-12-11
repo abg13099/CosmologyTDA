@@ -34,14 +34,7 @@ double LatticeGraph::laplacian_symbol(const double* theta) const {
                     diff = theta_i - theta[i - 1];
                     result += 2 * edge_weight * (1 - std::cos(diff));
                 }
-
-                if (coords[1] < this->ppa) {
-                    diff = theta_i - theta[i + 1];
-                    result += 2 * edge_weight * (1 - std::cos(diff));
-                }
-
-            }else if (this->n == 2) {
-                bool diagonal = false;
+            } else if (this->n == 2) {
                 if (coords[0] > 0) { // Left
                     diff = theta_i - theta[i - 1]; 
                     result += 2 * edge_weight * (1 - std::cos(diff));
@@ -50,13 +43,7 @@ double LatticeGraph::laplacian_symbol(const double* theta) const {
                     diff = theta_i - theta[i + static_cast<int>(coords[1])];
                     result += 2 * edge_weight * (1 - std::cos(diff));
                 }
-                if (coords[0] + 1 < coords[1]) { // Right and Down
-                    diff = theta_i - theta[i + 1];
-                    result += 2 * edge_weight * (1 - std::cos(diff));
-                    diff = theta_i - theta[i - static_cast<int>(coords[1]) + 1];
-                    result += 2 * edge_weight * (1 - std::cos(diff));
-                } else diagonal = true; // this node sits one step from the (quotiented) diagonal
-                if (diagonal) {
+                if (coords[0] + 1 == coords[1]) {
                     result += 2 * edge_weight * (1 - std::cos(theta_i));
                 }
             }
@@ -190,17 +177,12 @@ double LatticeGraph::compute_total_edge_weights() const {
             std::array<double, 2> coords = node_xy_indices(i);
 
             if (this->n == 1) {
-                total += edge_weight; // origin edge: always exactly one of these fires
-                if (coords[1] < this->ppa) {
-                    total += edge_weight; // Right
-                }
+                total += edge_weight; 
             } else if (this->n == 2) {
-                if (coords[0] > 0) total += edge_weight; // Left
-                if (coords[1] + 1 < this->ppa) total += edge_weight; // Up
+                if (coords[0] > 0) total += edge_weight; 
+                if (coords[1] + 1 < this->ppa) total += edge_weight; 
                 if (coords[0] + 1 < coords[1]) {
-                    total += 2 * edge_weight; // Right and Down
-                } else {
-                    total += edge_weight; // Delta edge
+                    total += edge_weight; 
                 }
             }
         }
