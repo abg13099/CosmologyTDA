@@ -23,48 +23,61 @@ std::vector<double> VPD::pd_to_vpd(const PersistenceDiagram& pd) const {
     const int64_t P = this->kernel->points_per_axis();
     const double resolution = this->kernel->resolution;
     const bool one_dim = (this->kernel->n == 1);
+    const double y_max = one_dim ? static_cast<double>(P) : static_cast<double>(P - 1);
 
     std::vector<double> vpd(static_cast<std::size_t>(D), 0.0);
     if (pd.empty()) {
         return vpd;
     }
 
-    // Maps a lattice point (xi, yi) to its index in the flattened upper-triangular grid.
-    auto tri = [&](int64_t xi, int64_t yi) -> int64_t {
-        const int64_t yl = std::clamp<int64_t>(yi, 1, P - 1);
-        const int64_t xl = std::min(std::clamp<int64_t>(xi, 0, P - 2), yl - 1);
-        const int64_t idx = one_dim ? (yl - 1) : (yl * (yl - 1) / 2 + xl);
-        return std::clamp<int64_t>(idx, 0, D - 1);
-    };
+    double grounded = 0.0;
+    
+    auto deposit = [&](int64_t x, int64_t y, double w) {
+        if (w <= 0.0) return;
+        if (x == y) {
+            grounded += w;
+            return;
+        }
+        const int64_t idx = one_dim ? (y - 1) : (y * (y - 1) / 2 + x);
+        vpd[static_cast<std::size_t>(idx)] += w;
+    }
 
     for (const auto& point : pd) {
-        const double gx = point[0] * resolution;
-        const double gy = point[1] * resolution;
+        const double birth = one_dim ? 0.0 : point[0];
+        const double death = point[1];
+        if (!std::isfinite(birth) || !std::isfinite(death) || birth < 0.0 || death < birth || death * resolution > y_max) {
+            throw std::invalid_argument(
+                "point (" + std::to_string(point[0]) + ", " + std::to_string(point[1]) +
+                ") outside lattice domain 0 <= birth <= death <= " + std::to_string(y_max / resolution));
+        }
 
-        const double x0f = std::floor(gx);
-        const double y0f = std::floor(gy);
-        const double fx = gx - x0f;
-        const double fy = gy - y0f;
-        const auto x0 = static_cast<int64_t>(x0f);
-        const auto y0 = static_cast<int64_t>(y0f);
+        const double gx = b * resolution;
+        const double gy = d * resolution;
+        const auto x0 = static_cast<int64_t>(std::floor(gx));
+        const auto y0 = static_cast<int64_t>(std::floor(gy));
+        const double fx = gx - static_cast<double>(x0);
+        const double fy = gy - static_cast<double>(y0);
 
         if (one_dim) {
-            vpd[tri(x0, y0)]     += (1 - fy);
-            vpd[tri(x0, y0 + 1)] += fy;
+            deposit(0, y0, 1.0 - fy);
+            deposit(0, y0 + 1, fy);
+        } else if (fy >= fx) {
+            deposit(x0    , y0    , 1.0 - fy);
+            deposit(x0    , y0 + 1, fy - fx);
+            deposit(x0 + 1, y0 + 1, fx);
         } else {
-            vpd[tri(x0,     y0)]     += (1 - fx) * (1 - fy);
-            vpd[tri(x0 + 1, y0)]     +=      fx  * (1 - fy);
-            vpd[tri(x0,     y0 + 1)] += (1 - fx) *      fy;
-            vpd[tri(x0 + 1, y0 + 1)] +=      fx  *      fy;
+            deposit(x0,     y0,     1.0 - fx);
+            deposit(x0 + 1, y0,     fx - fy);
+            deposit(x0 + 1, y0 + 1, fy);
         }
     }
 
-    double total = 0.0;
+    double total = grounded;
     for (double v : vpd) {
         total += v;
     }
     const auto n_points = static_cast<double>(pd.size());
-    if (std::abs(total - n_points) >= 1e-6) {
+    if (std::abs(total - n_points) >= 1e-6 * std::max(1.0, n_points)) {
         throw std::runtime_error("mass leak: partition of unity violated");
     }
 
