@@ -1,10 +1,17 @@
-from .config import (
+from .dataset_config import (
     DATA_DIR,
     PREPROCESSED_DATA_DIR,
     PROJECT_ROOT,
     RAW_DATA_DIR,
-    CamelsConfig,
+    CamelsConfig
+)
+
+from .persistence_config import (
     TriangulationConfig,
     PersistenceConfig,
     PreprocessConfig
+)
+
+from .vpd_config import (
+    VPDConfig
 )

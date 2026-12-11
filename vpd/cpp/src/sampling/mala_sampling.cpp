@@ -28,11 +28,11 @@ void MALASampling::sample() {
     auto compute_grad = [&](double *thetas, double *grad_U) {
         double curr_lambda = laplacian_symbol(thetas);
         grad_laplacian_symbol(thetas, grad_U);
-        double dUdL = (kernel->t - kernel->s/(std::expm1(kernel->s * curr_lambda)));
+        double dUdL = -multiplier->dlog_value(curr_lambda);
 #pragma omp simd
         for (int j = 0; j < kernel->dim; ++j) grad_U[j] *= dUdL;
         add_op(kernel->dim);
-        const double U = kernel->t * curr_lambda - std::log1p(-std::exp(-kernel->s * curr_lambda));
+        const double U = -multiplier->log_value(curr_lambda);
         return std::make_pair(U, curr_lambda);
     };
     
@@ -63,7 +63,7 @@ void MALASampling::sample() {
             q_bwd += (-d - this->mala_sigma * prop_grad[i]) * (-d  -this->mala_sigma * prop_grad[i]);
         }
         add_op(kernel->dim);
-        double alpha_log =  (q_fwd - q_bwd) / (4 * (this->mala_sigma)) - kernel->t * (prop_lambda - curr_lambda) + std::log1p(-std::exp(-kernel->s * prop_lambda)) - std::log1p(-std::exp(-kernel->s * curr_lambda));
+        double alpha_log =  (q_fwd - q_bwd) / (4 * (this->mala_sigma)) + multiplier->log_value(prop_lambda) - multiplier->log_value(curr_lambda);
         double alpha = std::min(1.0, std::exp(alpha_log));
         if (std::log(uniform_dist(gen)) < alpha_log) {
             curr_thetas.swap(prop);

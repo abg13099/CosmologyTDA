@@ -2,8 +2,6 @@
 #include <pybind11/stl.h>
 
 #include "heat_kernel.hpp"
-#include "include/graph_representation.hpp"
-#include "include/sampling_method.hpp"
 #include "sampling_method.hpp"
 #include "random_sampling.hpp"
 #include "rejection_sampling.hpp"
@@ -22,20 +20,16 @@ PYBIND11_MODULE(_cpp, m) {
     .value("LATTICE", Graph_Representation_Type::LATTICE);
   py::class_<Heat_Kernel, std::shared_ptr<Heat_Kernel>>(m, "Heat_Kernel")
 
-    .def(py::init<int, int, double, int, double, double>(),
+    .def(py::init<int, int, double, int>(),
+        py::arg("n"),
+        py::arg("axis_dim"),
+        py::arg("resolution"),
+        py::arg("R"))
+    .def(py::init<int, int, double, int, const std::vector<double>&, const std::vector<double>&>(),
         py::arg("n"),
         py::arg("axis_dim"),
         py::arg("resolution"),
         py::arg("R"),
-        py::arg("s"),
-        py::arg("t"))
-    .def(py::init<int, int, double, int, double, double, const std::vector<double>&, const std::vector<double>&>(),
-        py::arg("n"),
-        py::arg("axis_dim"),
-        py::arg("resolution"),
-        py::arg("R"),
-        py::arg("s"),
-        py::arg("t"),
         py::arg("thetas"),
         py::arg("weights"))
     .def_readonly("dim", &Heat_Kernel::dim)
@@ -45,9 +39,27 @@ PYBIND11_MODULE(_cpp, m) {
     .def_readonly("thetas", &Heat_Kernel::thetas)
     .def_readonly("weights", &Heat_Kernel::weights);
 
+  py::class_<FourierMultiplier, std::shared_ptr<FourierMultiplier>>(m, "FourierMultiplier")
+    .def("log_value", &FourierMultiplier::log_value, py::arg("lam"))
+    .def("dlog_value", &FourierMultiplier::dlog_value, py::arg("lam"))
+    .def("log_bound", &FourierMultiplier::log_bound);
+
+  py::class_<HeatMultiplier, FourierMultiplier, std::shared_ptr<HeatMultiplier>>(m, "HeatMultiplier")
+    .def(py::init<double>(), py::arg("t"));
+
+  py::class_<BandpassMultiplier, FourierMultiplier, std::shared_ptr<BandpassMultiplier>>(m, "BandpassMultiplier")
+    .def(py::init<double, double>(), py::arg("t"), py::arg("s"));
+
+  py::class_<SobolevMultiplier, FourierMultiplier, std::shared_ptr<SobolevMultiplier>>(m, "SobolevMultiplier")
+    .def(py::init<double, double>(), py::arg("t"), py::arg("s"));
+
+  py::class_<MaternMultiplier, FourierMultiplier, std::shared_ptr<MaternMultiplier>>(m, "MaternMultiplier")
+    .def(py::init<double, double>(), py::arg("a"), py::arg("p"));
+
   py::class_<SamplingMethod, std::shared_ptr<SamplingMethod>>(m, "SamplingMethod")
     .def("init", &SamplingMethod::init,
         py::arg("kernel"),
+        py::arg("multiplier"),
         py::arg("normalized_lambdas") = true,
         py::arg("seed") = 42,
         py::arg("graph_representation_type") = Graph_Representation_Type::LATTICE)

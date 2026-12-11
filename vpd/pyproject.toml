@@ -1,0 +1,16 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "vpd"
+version = "0.1.0"
+description = "C++ VPD sampling with Python bindings"
+requires-python = ">=3.11"
+dependencies = ["numpy"]
+
+[tool.scikit-build]
+wheel.packages = ["python/vpd"]
+cmake.build-type = "Release"
+# Persistent build dir so editable reinstalls are incremental.
+build-dir = "build/{wheel_tag}"

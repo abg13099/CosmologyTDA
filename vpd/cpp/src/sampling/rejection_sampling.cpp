@@ -5,6 +5,7 @@
 #include <limits>
 #include <random>
 #include <sstream>
+#include <stdexcept>
 
 void RejectionSampling::reset_progress() {
     SamplingMethod::reset_progress();
@@ -62,13 +63,19 @@ void RejectionSampling::sample() {
 
     std::vector<double> curr_thetas(kernel->dim);
 
+    const double log_bound = multiplier->log_bound();
+    if (!std::isfinite(log_bound)) {
+        throw std::invalid_argument("RejectionSampling requires a multiplier with a finite log_bound()");
+    }
+
     for (int r = 0; r < kernel->R; ++r) {
         for (;;) {
             sample_thetas(curr_thetas, gen);
 
             double lambda = laplacian_symbol(curr_thetas.data());
-            double weight = std::exp(-kernel->t * lambda) * (1 - std::exp(-kernel->s * lambda));
-            if (acceptance_dist(gen) <= weight) {
+            const double log_weight = multiplier->log_value(lambda);
+            const double weight = std::exp(log_weight);
+            if (std::log(acceptance_dist(gen)) <= log_weight - log_bound) {
                 weights[r] = weight;
                 accept_attempt();
                 break;

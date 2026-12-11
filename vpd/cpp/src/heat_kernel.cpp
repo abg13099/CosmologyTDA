@@ -3,13 +3,11 @@
 #include <cmath>
 #include <stdexcept>
 
-Heat_Kernel::Heat_Kernel(int n, int axis_dim, double resolution, int R, double s, double t)
+Heat_Kernel::Heat_Kernel(int n, int axis_dim, double resolution, int R)
     : n(n),
       axis_dim(axis_dim),
       resolution(resolution),
-      R(R),
-      s(s),
-      t(t)
+      R(R)
 {
     init_dim();
 }
@@ -19,11 +17,9 @@ Heat_Kernel::Heat_Kernel(
     int axis_dim,
     double resolution,
     int R,
-    double s,
-    double t,
     const std::vector<double>& thetas,
     const std::vector<double>& weights)
-    : Heat_Kernel(n, axis_dim, resolution, R, s, t)
+    : Heat_Kernel(n, axis_dim, resolution, R)
 {
     this->thetas = thetas;
     this->weights = weights;
@@ -31,7 +27,7 @@ Heat_Kernel::Heat_Kernel(
 
 int Heat_Kernel::points_per_axis() const {
     // subtract one to avoid going over the edge of the grid
-    // though perhaps we might want to switch it to including the edge since we are discluding (0, 0)?
+    // though perhaps we might want to switch it to including the edge since we are excluding (0, 0)?
     return this->axis_dim * static_cast<int>(this->resolution) - 1;
 }
 

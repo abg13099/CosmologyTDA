@@ -9,3 +9,7 @@ data/
 
 .vscode/
 .idea/
+
+# C++ / extension builds
+build/
+*.so

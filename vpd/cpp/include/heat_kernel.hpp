@@ -8,8 +8,6 @@ struct Heat_Kernel {
     int ppa;
     double resolution;
     int R;
-    double s;
-    double t;
     int dim;
     std::vector<double> thetas;
     std::vector<double> weights;
@@ -21,10 +19,8 @@ struct Heat_Kernel {
      * @param[in] axis_dim The size of all axes.
      * @param[in] resolution The number of points between any two integers on a axis of our grid.
      * @param[in] R The number of samples to take.
-     * @param[in] s The s value used for character weight calculation.
-     * @param[in] t The time value to use for the heat kernel computations
      */
-    Heat_Kernel(int n, int axis_dim, double resolution, int R, double s, double t);
+    Heat_Kernel(int n, int axis_dim, double resolution, int R);
 
     /**
      * @brief Creates a Heat_Kernel from precomputed thetas and weights.
@@ -34,8 +30,6 @@ struct Heat_Kernel {
         int axis_dim,
         double resolution,
         int R,
-        double s,
-        double t,
         const std::vector<double>& thetas,
         const std::vector<double>& weights);
 

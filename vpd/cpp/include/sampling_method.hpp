@@ -12,6 +12,7 @@
 
 #include "graph_representation.hpp"
 #include "heat_kernel.hpp"
+#include "fourier_multipliers.hpp"
 
 enum class Graph_Representation_Type {
     COMPLETE,
@@ -25,9 +26,11 @@ public:
 
     void init(
         std::shared_ptr<Heat_Kernel> kernel,
+        std::shared_ptr<FourierMultiplier> multiplier,
         bool normalized_lambdas = true,
         int seed = 42,
-        Graph_Representation_Type graph_representation_type = Graph_Representation_Type::LATTICE);
+        Graph_Representation_Type graph_representation_type = Graph_Representation_Type::LATTICE
+    );
 
     std::shared_ptr<Heat_Kernel> build();
 
@@ -41,6 +44,7 @@ public:
 protected:
     std::shared_ptr<Heat_Kernel> kernel;
     std::unique_ptr<GraphRepresentation> graph;
+    std::shared_ptr<FourierMultiplier> multiplier;
     int seed;
     bool normalized_lambdas = true;
     double edge_weight_total = 0.0;

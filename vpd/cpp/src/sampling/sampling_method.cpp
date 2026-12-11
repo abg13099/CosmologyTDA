@@ -1,5 +1,6 @@
 #include "complete_graph.hpp"
 #include "graph_representation.hpp"
+#include "fourier_multipliers.hpp"
 #include "lattice_graph.hpp"
 #include "sampling_method.hpp"
 
@@ -18,10 +19,15 @@
 
 void SamplingMethod::init(
     std::shared_ptr<Heat_Kernel> kernel,
+    std::shared_ptr<FourierMultiplier> multiplier,
     bool normalized_lambdas,
     int seed,
     Graph_Representation_Type graph_representation_type)
 {
+    if (!multiplier) {
+        throw std::invalid_argument("SamplingMethod::init requires a non-null multiplier");
+    }
+    this->multiplier = std::move(multiplier);
     this->kernel = std::move(kernel);
     this->seed = seed;
     this->normalized_lambdas = normalized_lambdas;

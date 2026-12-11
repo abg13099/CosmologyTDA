@@ -38,9 +38,7 @@ void MetropolisHastingsSampling::sample() {
             const double dL = delta_laplacian_symbol(curr_thetas.data(), k, prop);
             double next_lambda = curr_lambda + dL;
 
-            double log_diff = -kernel->t * dL
-                              + std::log1p(-std::exp(-kernel->s * next_lambda))
-                              - std::log1p(-std::exp(-kernel->s * curr_lambda));
+            double log_diff = multiplier->log_value(next_lambda) - multiplier->log_value(curr_lambda);
 
             if (std::log(uniform_dist(gen)) < log_diff) {
                 curr_thetas[k] = prop;
@@ -55,7 +53,6 @@ void MetropolisHastingsSampling::sample() {
         for (int step = 0; step < this->mcmc_thinning; ++step) mcmc_pass();
         std::copy(curr_thetas.begin(), curr_thetas.end(), total_thetas.begin() + r * kernel->dim);
         //double lambda = laplacian_symbol(curr_thetas.data());
-        //double weight = std::exp(-kernel->t * lambda) * (1 - std::exp(-kernel->s * lambda));
         //weights[r] = lambda;
         //weights_completed_.fetch_add(1, std::memory_order_relaxed);
     }
