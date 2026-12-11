@@ -4,6 +4,7 @@
 #include "lattice_graph.hpp"
 #include "sampling_method.hpp"
 
+#include <cmath>
 #include <memory>
 #include <numbers>
 #include <random>
@@ -38,13 +39,20 @@ void SamplingMethod::init(
 }
 
 void SamplingMethod::sample_thetas(std::vector<double>& thetas, std::mt19937& gen) {
-    const double TWO_PI = 2.0 * std::numbers::pi;
-    std::uniform_real_distribution<double> theta_dist(0.0, TWO_PI);
+    std::uniform_real_distribution<double> theta_dist(-std::numbers::pi, std::numbers::pi);
     thetas.resize(kernel->dim);
     for (int j = 0; j < kernel->dim; ++j) {
         thetas[j] = theta_dist(gen);
     }
     add_op(kernel->dim);
+}
+
+double SamplingMethod::wrap_pi(double x) {
+    constexpr double TWO_PI = 2.0 * std::numbers::pi;
+    x = std::fmod(x, TWO_PI);
+    if (x <= -std::numbers::pi) x += TWO_PI;
+    else if (x > std::numbers::pi) x -= TWO_PI;
+    return x;
 }
 
 void SamplingMethod::reset_progress() {

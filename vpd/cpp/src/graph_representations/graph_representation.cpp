@@ -8,7 +8,7 @@ double GraphRepresentation::dist_to_diagonal_grid(const std::array<double, 2>& p
     double t = 0.5 * (p[0] + p[1]);
 
     double min_t = 0.0;
-    double max_t = this->ppa * this->resolution;
+    double max_t = this->ppa / this->resolution;
 
     // Find closest grid value to (t, t)
     double d_grid = std::round((t - min_t) * this->resolution) / this->resolution + min_t;

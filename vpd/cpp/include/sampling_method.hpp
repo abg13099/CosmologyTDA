@@ -61,6 +61,9 @@ protected:
 
     void sample_thetas(std::vector<double>& thetas, std::mt19937& gen);
 
+    // Wrap an angle into (-pi, pi].
+    static double wrap_pi(double x);
+
     virtual void sample() = 0;
 
 public:

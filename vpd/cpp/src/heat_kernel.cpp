@@ -1,6 +1,8 @@
 #include "heat_kernel.hpp"
 
+#include <cmath>
 #include <stdexcept>
+#include <string>
 
 Heat_Kernel::Heat_Kernel(int n, int axis_dim, double resolution, int R)
     : n(n),
@@ -8,6 +10,9 @@ Heat_Kernel::Heat_Kernel(int n, int axis_dim, double resolution, int R)
       resolution(resolution),
       R(R)
 {
+    if (!(resolution >= 1.0) || resolution != std::floor(resolution)) {
+        throw std::invalid_argument("resolution must be a positive integer, got " + std::to_string(resolution));
+    }
     init_dim();
 }
 

@@ -1,25 +1,23 @@
 from dataclasses import dataclass, field
 from typing import Literal, Union
 
-from vpd import (
-    BandpassMultiplier,
-    Graph_Representation,
-    Heat_Kernel,
-    HeatMultiplier,
-    MALASamplingKernel,
-    MaternMultiplier,
-    MetropolisHastingsSamplingKernel,
-    RandomSamplingKernel,
-    RejectionSamplingKernel,
-    SobolevMultiplier,
-)
+
+def _coerce_floats(obj, *names):
+    """Store numeric fields as floats so t=1 and t=1.0 hash to the same cache key."""
+    for name in names:
+        object.__setattr__(obj, name, float(getattr(obj, name)))
+
 
 @dataclass(frozen=True)
 class BandpassMultiplierConfig:
     t: float = 1.0
     s: float = 1.0
     kind: Literal["bandpass"] = "bandpass"
+    def __post_init__(self):
+        _coerce_floats(self, "t", "s")
+
     def build(self):
+        from vpd import BandpassMultiplier
         return BandpassMultiplier(self.t, self.s)
 
 
@@ -27,7 +25,11 @@ class BandpassMultiplierConfig:
 class HeatMultiplierConfig:
     t: float = 1.0
     kind: Literal["heat"] = "heat"
+    def __post_init__(self):
+        _coerce_floats(self, "t")
+
     def build(self):
+        from vpd import HeatMultiplier
         return HeatMultiplier(self.t)
 
 @dataclass(frozen=True)
@@ -35,7 +37,11 @@ class MaternMultiplierConfig:
     a: float = 1.0
     p: float = 1.0 
     kind: Literal["matern"] = "matern"
+    def __post_init__(self):
+        _coerce_floats(self, "a", "p")
+
     def build(self):
+        from vpd import MaternMultiplier
         return MaternMultiplier(self.a, self.p)
 
 @dataclass(frozen=True)
@@ -43,7 +49,11 @@ class SobolevMultiplierConfig:
     t: float = 1.0
     s: float = 1.0
     kind: Literal["sobolev"] = "sobolev"
+    def __post_init__(self):
+        _coerce_floats(self, "t", "s")
+
     def build(self):
+        from vpd import SobolevMultiplier
         return SobolevMultiplier(self.t, self.s)
 
 MultiplierConfig = Union[BandpassMultiplierConfig, HeatMultiplierConfig, MaternMultiplierConfig, SobolevMultiplierConfig] 
@@ -54,6 +64,7 @@ class GraphConfig:
     normalized_lambdas: bool = True
 
     def build(self):
+        from vpd import Graph_Representation
         return {
             "lattice": Graph_Representation.LATTICE,
             "complete": Graph_Representation.COMPLETE,
@@ -63,11 +74,19 @@ class GraphConfig:
 @dataclass(frozen=True)
 class KernelConfig:
     n: Literal[1, 2]
-    resolution: float
+    resolution: int
     axis_dim: int = 10
     R: int = 1000
 
+    def __post_init__(self):
+        # The C++ side truncates resolution with static_cast<int>, so require an integer.
+        r = self.resolution
+        if isinstance(r, bool) or not float(r).is_integer() or r < 1:
+            raise ValueError(f"resolution must be a positive integer, got {r!r}")
+        object.__setattr__(self, "resolution", int(r))
+
     def build(self):
+        from vpd import Heat_Kernel
         return Heat_Kernel(self.n, self.axis_dim, self.resolution, self.R)
 
 
@@ -75,6 +94,7 @@ class KernelConfig:
 class RandomSamplerConfig:
     kind: Literal["random"] = "random"
     def build(self):
+        from vpd import RandomSamplingKernel
         return RandomSamplingKernel()
 
 
@@ -82,6 +102,7 @@ class RandomSamplerConfig:
 class RejectionSamplerConfig:
     kind: Literal["rejection"] = "rejection"
     def build(self):
+        from vpd import RejectionSamplingKernel
         return RejectionSamplingKernel()
 
 
@@ -91,7 +112,11 @@ class MetropolisHastingsSamplerConfig:
     burn_in: int = 1000
     thinning: int = 10
     kind: Literal["metropolis_hastings"] = "metropolis_hastings"
+    def __post_init__(self):
+        _coerce_floats(self, "sigma")
+
     def build(self):
+        from vpd import MetropolisHastingsSamplingKernel
         return MetropolisHastingsSamplingKernel(self.sigma, self.burn_in, self.thinning)
 
 
@@ -102,7 +127,11 @@ class MALASamplerConfig:
     thinning: int = 10
     tune_sigma: bool = True
     kind: Literal["mala"] = "mala"
+    def __post_init__(self):
+        _coerce_floats(self, "sigma")
+
     def build(self):
+        from vpd import MALASamplingKernel
         return MALASamplingKernel(self.sigma, self.burn_in, self.thinning, self.tune_sigma)
 
 
@@ -125,8 +154,8 @@ class VPDConfig:
 
     @classmethod
     def dim1(cls, **overrides):
-        return cls(kernel=KernelConfig(n=1, resolution=15.0), **overrides)
+        return cls(kernel=KernelConfig(n=1, resolution=15), **overrides)
 
     @classmethod
     def dim2(cls, **overrides):
-        return cls(kernel=KernelConfig(n=2, resolution=6.0), **overrides)
+        return cls(kernel=KernelConfig(n=2, resolution=6), **overrides)

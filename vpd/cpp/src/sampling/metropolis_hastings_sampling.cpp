@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <random>
 
 void MetropolisHastingsSampling::reset_progress() {
@@ -14,7 +13,6 @@ void MetropolisHastingsSampling::reset_progress() {
 }
 
 void MetropolisHastingsSampling::sample() {
-    const double TWO_PI = 2.0 * std::numbers::pi;
     const int total = kernel->R * kernel->dim;
 
     std::mt19937 gen(static_cast<uint32_t>(this->seed));
@@ -30,11 +28,7 @@ void MetropolisHastingsSampling::sample() {
 
     auto mcmc_pass = [&]() {
         for (int k = 0; k < kernel->dim; ++k) {
-            double prop = curr_thetas[k] + this->mcmc_sigma * (2 * uniform_dist(gen) - 1);
-            prop = std::fmod(prop, TWO_PI);
-            if (prop < 0.0) {
-                prop += TWO_PI;
-            }
+            const double prop = wrap_pi(curr_thetas[k] + this->mcmc_sigma * (2 * uniform_dist(gen) - 1));
 
             const double dL = delta_laplacian_symbol(curr_thetas.data(), k, prop);
             double next_lambda = curr_lambda + dL;

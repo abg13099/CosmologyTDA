@@ -40,7 +40,7 @@ std::vector<double> VPD::pd_to_vpd(const PersistenceDiagram& pd) const {
         }
         const int64_t idx = one_dim ? (y - 1) : (y * (y - 1) / 2 + x);
         vpd[static_cast<std::size_t>(idx)] += w;
-    }
+    };
 
     for (const auto& point : pd) {
         const double birth = one_dim ? 0.0 : point[0];
@@ -51,8 +51,8 @@ std::vector<double> VPD::pd_to_vpd(const PersistenceDiagram& pd) const {
                 ") outside lattice domain 0 <= birth <= death <= " + std::to_string(y_max / resolution));
         }
 
-        const double gx = b * resolution;
-        const double gy = d * resolution;
+        const double gx = birth * resolution;
+        const double gy = death * resolution;
         const auto x0 = static_cast<int64_t>(std::floor(gx));
         const auto y0 = static_cast<int64_t>(std::floor(gy));
         const double fx = gx - static_cast<double>(x0);

@@ -11,7 +11,7 @@ from config import DATA_DIR, VPDConfig
 
 CACHE_DIR = DATA_DIR / "cache" / "vpd"
 
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 _EXCLUDED_FIELDS = ("normalize",)
 

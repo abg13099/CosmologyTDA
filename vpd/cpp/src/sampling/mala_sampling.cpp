@@ -3,26 +3,16 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <numbers>
 #include <random>
 #include <utility>
 #include <vector>
 
 void MALASampling::sample() {
-    const double TWO_PI = 2.0 * std::numbers::pi;
     const int total = kernel->R * kernel->dim;
     
     std::mt19937 gen(static_cast<uint32_t>(this->seed));
     std::uniform_real_distribution<double> uniform_dist(0.0, 1.0);
     std::normal_distribution<double> gaussian(0.0,1.0);
-
-    auto wrap_2pi = [&](double x) {
-        x = std::fmod(x, TWO_PI); if (x < 0) x += TWO_PI; return x;
-    };
-
-    auto wrap_pi = [&](double x) {
-        x = std::fmod(x, TWO_PI); if (x <= -std::numbers::pi) x += TWO_PI; else if (x > std::numbers::pi) x -= TWO_PI; return x;
-    };
 
     std::vector<double> curr_thetas(kernel->dim);
     sample_thetas(curr_thetas, gen);
@@ -51,7 +41,7 @@ void MALASampling::sample() {
         for (int i = 0; i < kernel->dim; ++i) {
             double drift = - this->mala_sigma * curr_grad[i];
             double brownian = std::sqrt(2 * this->mala_sigma) * gaussian(gen);
-            prop[i] = wrap_2pi(curr_thetas[i] + drift + brownian);
+            prop[i] = wrap_pi(curr_thetas[i] + drift + brownian);
         }
         add_op(kernel->dim);
         std::vector<double> prop_grad(kernel->dim);
