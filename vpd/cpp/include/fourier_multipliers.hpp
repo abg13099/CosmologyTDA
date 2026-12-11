@@ -1,6 +1,4 @@
 #pragma once
-#include <cmath>
-#include <limits>
 
 class FourierMultiplier {
 public:

@@ -1,5 +1,3 @@
-#pragma once
-
 #include "graph_representation.hpp"
 #include <algorithm>
 #include <array>

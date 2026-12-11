@@ -4,17 +4,12 @@
 #include "lattice_graph.hpp"
 #include "sampling_method.hpp"
 
-#include <cmath>
-#include <iostream>
 #include <memory>
 #include <numbers>
 #include <random>
 #include <sstream>
 #include <stdexcept>
 
-#ifdef _OPENMP
-#include <omp.h>
-#endif
 
 
 void SamplingMethod::init(

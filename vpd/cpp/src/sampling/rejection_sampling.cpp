@@ -1,5 +1,6 @@
 #include "rejection_sampling.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -74,7 +75,6 @@ void RejectionSampling::sample() {
 
             double lambda = laplacian_symbol(curr_thetas.data());
             const double log_weight = multiplier->log_value(lambda);
-            const double weight = std::exp(log_weight);
             if (std::log(acceptance_dist(gen)) <= log_weight - log_bound) {
                 weights[r] = lambda;
                 accept_attempt();

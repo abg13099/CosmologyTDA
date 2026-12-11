@@ -1,5 +1,7 @@
 #include "fourier_multipliers.hpp"
 
+#include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
 

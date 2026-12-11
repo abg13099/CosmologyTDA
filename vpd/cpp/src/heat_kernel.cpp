@@ -1,6 +1,5 @@
 #include "heat_kernel.hpp"
 
-#include <cmath>
 #include <stdexcept>
 
 Heat_Kernel::Heat_Kernel(int n, int axis_dim, double resolution, int R)

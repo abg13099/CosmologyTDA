@@ -1,5 +1,3 @@
-#pragma once
-
 #include "complete_graph.hpp"
 #include <cmath>
 

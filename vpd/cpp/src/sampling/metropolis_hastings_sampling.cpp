@@ -1,5 +1,6 @@
 #include "metropolis_hastings_sampling.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <random>

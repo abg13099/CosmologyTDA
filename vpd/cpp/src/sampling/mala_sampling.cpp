@@ -1,9 +1,11 @@
 #include "mala_sampling.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
 #include <random>
+#include <utility>
 #include <vector>
 
 void MALASampling::sample() {

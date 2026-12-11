@@ -1,12 +1,10 @@
-#pragma once
-
 #include "lattice_graph.hpp"
 #include <array>
 #include <cmath>
 
 std::array<double, 2> LatticeGraph::node_xy_indices(int index) const {
     if (this->n == 1) {
-        return {0, index + 1};
+        return {0.0, static_cast<double>(index + 1)};
     }
 
     const int iy = static_cast<int>((1.0 + std::sqrt(1.0 + 8.0 * index)) / 2.0); // solution to iy(iy - 1) / 2 <= index; no on-diagonal nodes
@@ -181,8 +179,8 @@ double LatticeGraph::compute_total_edge_weights() const {
             } else if (this->n == 2) {
                 if (coords[0] > 0) total += edge_weight; 
                 if (coords[1] + 1 < this->ppa) total += edge_weight; 
-                if (coords[0] + 1 < coords[1]) {
-                    total += edge_weight; 
+                if (coords[0] + 1 == coords[1]) {
+                    total += edge_weight; // diagonal edge
                 }
             }
         }

@@ -7,9 +7,6 @@
 #include "rejection_sampling.hpp"
 #include "metropolis_hastings_sampling.hpp"
 #include "mala_sampling.hpp"
-#include "graph_representation.hpp"
-#include "complete_graph.hpp"
-#include "lattice_graph.hpp"
 #include "vpd.hpp"
 
 namespace py = pybind11;
