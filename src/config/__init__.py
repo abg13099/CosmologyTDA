@@ -3,6 +3,8 @@ from .dataset_config import (
     PREPROCESSED_DATA_DIR,
     PROJECT_ROOT,
     RAW_DATA_DIR,
+    HYDRO_MATTER_TYPES,
+    DMO_MATTER_TYPES,
     CamelsConfig
 )
 

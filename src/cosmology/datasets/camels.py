@@ -1,8 +1,12 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
+import warnings
 
 import h5py
 import numpy as np
+
+from config import CamelsConfig, HYDRO_MATTER_TYPES, DMO_MATTER_TYPES
 
 
 @dataclass
@@ -15,6 +19,10 @@ class CamelsSnapshot:
     coordinates: np.ndarray  # (N, 3) in Mpc/h
     masses: np.ndarray  # (N,) in 1e10 Msun/h
 
+@dataclass
+class CamelsSnapshotPair:
+    gravity_only_snapshot: CamelsSnapshot
+    baryonic_snapshot: CamelsSnapshot
 
 def inspect_snapshot(path: Path) -> None:
     path = Path(path)
@@ -36,44 +44,86 @@ def inspect_snapshot(path: Path) -> None:
                 print(f"    {key}: {n_particles:,} particles")
 
 
-def load_snapshot(path: Path, particle_type: str = "PartType1") -> CamelsSnapshot:
-    """Load coordinates and masses for one particle type from a CAMELS snapshot.
+
+def load_snapshot(path: Path, particle_types: str | Sequence[str] = "PartType1") -> CamelsSnapshot:
+    """Load coordinates and masses for one or more particle types from a CAMELS snapshot.
+
+    Several types are concatenated into one set of particles. Requested types that are
+    absent from the file are skipped with a warning; at least one must be present.
 
     Common particle types:
       - PartType0: Gas
       - PartType1: Dark Matter (default)
       - PartType4: Stars
+      - PartType5: Black holes
     """
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
             f"Snapshot not found at {path}. See docs/CAMELS_DATA_SETUP.md to download one."
         )
+    if isinstance(particle_types, str):
+        particle_types = (particle_types,)
 
+    coordinates_list, masses_list = [], []
     with h5py.File(path, "r") as f:
         header = f["Header"].attrs
         box_size = float(header["BoxSize"] / 1e3)
         redshift = float(header["Redshift"])
         omega_m = float(header["Omega0"])
+        available = [k for k in sorted(f.keys()) if k.startswith("PartType")]
 
-        if particle_type not in f:
-            available = [k for k in sorted(f.keys()) if k.startswith("PartType")]
-            raise KeyError(f"{particle_type} not in snapshot. Available: {available}")
+        for particle_type in particle_types:
+            if particle_type not in f:
+                warnings.warn(f"{particle_type} not in {path.name}; skipping. Available: {available}")
+                continue
 
-        group = f[particle_type]
-        coordinates = group["Coordinates"][:] / 1e3  # kpc/h -> Mpc/h
+            group = f[particle_type]
+            coordinates = group["Coordinates"][:] / 1e3  # kpc/h -> Mpc/h
 
-        if "Masses" in group:
-            masses = group["Masses"][:]
-        else:
-            type_idx = int(particle_type.replace("PartType", ""))
-            particle_mass = float(header["MassTable"][type_idx])
-            masses = np.full(coordinates.shape[0], particle_mass, dtype=np.float32)
+            if "Masses" in group:
+                masses = group["Masses"][:]
+            else:
+                type_idx = int(particle_type.replace("PartType", ""))
+                particle_mass = float(header["MassTable"][type_idx])
+                masses = np.full(coordinates.shape[0], particle_mass, dtype=np.float32)
+
+            coordinates_list.append(coordinates)
+            masses_list.append(masses)
+
+    if not coordinates_list:
+        raise KeyError(f"None of {list(particle_types)} in {path.name}. Available: {available}")
 
     return CamelsSnapshot(
         box_size=box_size,
         redshift=redshift,
         omega_m=omega_m,
-        coordinates=coordinates,
-        masses=masses,
+        coordinates=np.concatenate(coordinates_list),
+        masses=np.concatenate(masses_list),
     )
+
+
+def load_snapshot_pair(
+    n_body_path: Path,
+    hydro_path: Path,
+    dmo_types: str | Sequence[str] = DMO_MATTER_TYPES,
+    hydro_types: str | Sequence[str] = HYDRO_MATTER_TYPES,
+    mass_rtol: float = 1e-3,
+) -> CamelsSnapshotPair:
+    gravity_only_snapshot = load_snapshot(n_body_path, dmo_types)
+    baryonic_snapshot = load_snapshot(hydro_path, hydro_types)
+
+    for name in ("box_size", "redshift", "omega_m"):
+        a, b = getattr(gravity_only_snapshot, name), getattr(baryonic_snapshot, name)
+        if not np.isclose(a, b):
+            raise ValueError(f"{name} differs between twins: {a} vs {b}")
+
+    mass_ratio = baryonic_snapshot.masses.sum(dtype=np.float64) / gravity_only_snapshot.masses.sum(dtype=np.float64)
+    if abs(mass_ratio - 1) > mass_rtol:
+        raise ValueError(f"total mass differs between twins by {mass_ratio - 1:+.2%}; a particle type is probably missing")
+
+    return CamelsSnapshotPair(gravity_only_snapshot=gravity_only_snapshot, baryonic_snapshot=baryonic_snapshot)
+
+
+def load_camels_pair(config: CamelsConfig, **kwargs) -> CamelsSnapshotPair:
+    return load_snapshot_pair(config.n_body_snapshot_path, config.hydro_snapshot_path, **kwargs)
