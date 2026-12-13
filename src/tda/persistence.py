@@ -6,10 +6,33 @@ import numpy as np
 from config import PersistenceConfig 
 from tda.triangulation import Triangulation
 
+
 @dataclass(frozen=True, eq=False)
 class Diagram:
     pairs: dict[int, np.ndarray]
-    from_mask: dict[int, np.ndarray]          
+    from_mask: dict[int, np.ndarray]
+
+    def _kept(self, dim: int, drop_masked: bool) -> np.ndarray:
+        pairs = np.asarray(self.pairs.get(dim, np.empty((0, 2))), dtype=np.float64).reshape(-1, 2)
+        if drop_masked and dim in self.from_mask:
+            pairs = pairs[~np.asarray(self.from_mask[dim], dtype=bool)]
+        return pairs
+
+    def finite(self, dim: int, drop_masked: bool = True) -> np.ndarray:
+        pairs = self._kept(dim, drop_masked)
+        return pairs[np.isfinite(pairs).all(axis=1)]
+
+    def essential(self, dim: int, drop_masked: bool = True) -> np.ndarray:
+        pairs = self._kept(dim, drop_masked)
+        return pairs[~np.isfinite(pairs).all(axis=1)]
+
+def value_range(diagrams, dims) -> tuple[float, float]:
+    vals = [np.concatenate([d.finite(k).ravel(), d.essential(k)[:, 0]]) for d in diagrams for k in dims]
+    vals = np.concatenate(vals) if vals else np.empty(0)
+    if len(vals) == 0:
+        return -1.0, 1.0
+    low, high = float(vals.min()), float(vals.max())
+    return (low - 0.5, high + 0.5) if low == high else (low, high)
 
 def compute_persistence(values: np.ndarray, tri: Triangulation, cfg: PersistenceConfig, mask: np.ndarray):
     values = _validate_values(values, tri, cfg, mask)

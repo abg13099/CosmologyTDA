@@ -165,3 +165,14 @@ class VPDConfig:
     @classmethod
     def dim2(cls, **overrides):
         return cls(kernel=KernelConfig(n=2, resolution=6), **overrides)
+
+@dataclass(frozen=True)
+class LatticeConfig:
+    t_min: float
+    t_max: float
+    out_of_range: Literal["raise", "clip"] = "raise"
+    essential: Literal["drop", "cap"] = "drop"
+
+    def __post_init__(self):
+        if not self.t_max > self.t_min:
+            raise ValueError(f"t_max must exceed t_min, got [{self.t_min}, {self.t_max}]")

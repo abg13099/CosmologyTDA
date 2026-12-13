@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -35,3 +34,8 @@ class CamelsConfig:
 
     def preprocessed_path(self, n_body: bool) -> Path:
         return self._sim_dir(PREPROCESSED_DATA_DIR, n_body) / "healpix_shells.npz"
+
+    @property
+    def parameter_table_path(self) -> Path:
+        return (RAW_DATA_DIR / self.suite / self.volume / self.dataset_type
+                / f"CosmoAstroSeed_{self.suite}_{self.volume}_{self.dataset_type}.txt")

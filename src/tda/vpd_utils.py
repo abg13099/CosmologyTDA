@@ -1,7 +1,10 @@
 from dataclasses import asdict
 from functools import partial
 
-from config import VPDConfig
+import numpy as np
+
+from config import LatticeConfig, VPDConfig
+from tda import Diagram
 from utils import caching
 from utils.progress import build_with_progress
 
@@ -41,3 +44,44 @@ def get_kernel(cfg: VPDConfig, *, use_cache: bool = True, show_progress: bool = 
     return caching.get_or_compute(
         cfg, partial(sample_kernel, show_progress=show_progress), use_cache=use_cache
     )
+
+def lattice_extent(kernel) -> float:
+    ppa = kernel.ppa
+    return (ppa - 1 if kernel.n == 2 else ppa) / kernel.resolution
+
+def to_lattice(dgm: Diagram, dim: int, cfg: LatticeConfig, kernel) -> np.ndarray:
+    pairs = dgm.finite(dim)
+    if cfg.essential == "cap":
+        capped = dgm.essential(dim).copy()
+        capped[:, 1] = cfg.t_min
+        pairs = np.vstack([pairs, capped])
+
+    extent = lattice_extent(kernel)
+    lattice_pairs = (cfg.t_max - pairs) / (cfg.t_max - cfg.t_min) * extent
+
+    outside = ((lattice_pairs < 0.0) | (lattice_pairs > extent)).any(axis=1)
+    if outside.any():
+        if cfg.out_of_range == "raise":
+            raise ValueError(f"{outside.sum()} points outside [{cfg.t_min}, {cfg.t_max}]")
+        lattice_pairs = np.clip(lattice_pairs, 0.0, extent)
+
+    return lattice_pairs
+
+def diagram_to_vector(
+    dgm: Diagram,
+    lattice_cfg: LatticeConfig,
+    vpd,
+    dim: int
+) -> np.ndarray:
+    return vpd.get_vpd(to_lattice(dgm, dim, lattice_cfg, vpd.kernel).tolist())
+
+def diagram_to_vectors(
+    dgm: Diagram,
+    lattice_cfg: LatticeConfig,
+    vpd_kernel,
+    dims: tuple[int, ...] = (0,1),
+) -> np.ndarray:
+    return np.concatenate([
+            np.asarray(diagram_to_vector(dgm, lattice_cfg, vpd_kernel, dim))
+            for dim in dims
+        ])

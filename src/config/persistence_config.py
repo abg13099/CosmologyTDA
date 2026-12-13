@@ -22,3 +22,13 @@ class PreprocessConfig:
     pessimistic: bool = False
     mask_level: float = 0.8
     standardize: bool = True
+
+@dataclass(frozen=True)
+class FieldConfig:
+    space: Literal["log", "linear"] = "linear"
+    floor: float = 1e-3
+
+    def __post_init__(self):
+        if self.floor <= 0:
+            raise ValueError(f"floor must be > 0, got {self.floor}")
+

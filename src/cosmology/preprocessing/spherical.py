@@ -2,8 +2,24 @@ import healpix
 import numpy as np
 from scipy.spatial import cKDTree
 
+from config import FieldConfig
 from cosmology.datasets import CamelsSnapshot
 
+
+def to_field(
+    mass_map: np.ndarray,
+    cfg: FieldConfig) -> np.ndarray:
+    
+    mean_mass = mass_map.mean()
+    if mean_mass <= 0:
+        raise ValueError("empty shell: mean mass is 0")
+    ratio_map = mass_map / mean_mass
+    if cfg.space == "linear":
+        return ratio_map - 1.0
+    if cfg.space == "log":
+        return np.log(np.maximum(ratio_map, cfg.floor))
+    else:
+        raise ValueError("space invalid")
 
 def project_to_healpix(
     snapshot: CamelsSnapshot,
@@ -11,7 +27,7 @@ def project_to_healpix(
     r_min: float = 0.0,
     r_max: float | None = None,
     center: np.ndarray | None = None,
-    overdensity: bool = True,
+    field: FieldConfig | None = FieldConfig(),
 ) -> np.ndarray:
     """Project particles from a radial shell around an observer onto a HEALPix map."""
     if center is None:
@@ -33,13 +49,9 @@ def project_to_healpix(
     pix = healpix.vec2pix(nside, rel_pos[:, 0], rel_pos[:, 1], rel_pos[:, 2])
     mass_map = np.bincount(pix, weights=masses, minlength=npix).astype(np.float64)
 
-    # overdensity normalizes the pixel's masses so that 0 is average, >0 is overdense, <0 is underdense
-    if overdensity:
-        mean_mass = mass_map.mean()
-        if mean_mass > 0:
-            mass_map = (mass_map - mean_mass) / mean_mass
-
-    return mass_map
+    if field is None:
+        return mass_map
+    return to_field(mass_map, field)
 
 
 def smooth_healpix_map(healpix_map: np.ndarray, fwhm_deg: float) -> np.ndarray:

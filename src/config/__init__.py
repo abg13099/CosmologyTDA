@@ -1,3 +1,7 @@
+from .baryon_config import (
+    MixingConfig
+)
+
 from .dataset_config import (
     DATA_DIR,
     PREPROCESSED_DATA_DIR,
@@ -11,7 +15,8 @@ from .dataset_config import (
 from .persistence_config import (
     TriangulationConfig,
     PersistenceConfig,
-    PreprocessConfig
+    PreprocessConfig,
+    FieldConfig
 )
 
 from .vpd_config import (
@@ -28,4 +33,5 @@ from .vpd_config import (
     SamplerConfig,
     SobolevMultiplierConfig,
     VPDConfig,
+    LatticeConfig
 )

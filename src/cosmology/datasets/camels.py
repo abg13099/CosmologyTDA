@@ -127,3 +127,20 @@ def load_snapshot_pair(
 
 def load_camels_pair(config: CamelsConfig, **kwargs) -> CamelsSnapshotPair:
     return load_snapshot_pair(config.n_body_snapshot_path, config.hydro_snapshot_path, **kwargs)
+
+def load_parameter_table(path: Path) -> dict[str, dict[str, float]]:
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Parameter table not found at {path}. See docs/CAMELS_DATA_SETUP.md.")
+
+    with open(path) as f:
+        header = f.readline().lstrip("#").split()
+        rows = {}
+        for line in f:
+            if not line.strip():
+                continue
+            name, *values = line.split()
+            if len(values) != len(header) - 1:
+                raise ValueError(f"{name}: expected {len(header) - 1} values, got {len(values)}")
+            rows[name] = dict(zip(header[1:], map(float, values)))
+    return rows

@@ -30,6 +30,7 @@ PYBIND11_MODULE(_cpp, m) {
         py::arg("thetas"),
         py::arg("weights"))
     .def_readonly("dim", &Heat_Kernel::dim)
+    .def_readonly("ppa", &Heat_Kernel::ppa)
     .def_readonly("n", &Heat_Kernel::n)
     .def_readonly("axis_dim", &Heat_Kernel::axis_dim)
     .def_readonly("resolution", &Heat_Kernel::resolution)
