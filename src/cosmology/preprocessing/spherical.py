@@ -2,9 +2,11 @@ import healpix
 import numpy as np
 from scipy.spatial import cKDTree
 
-from config import FieldConfig
-from cosmology.datasets import CamelsSnapshot
+from config import CamelsConfig, DMO_MATTER_TYPES, FieldConfig, HYDRO_MATTER_TYPES, ShellConfig
+from cosmology.datasets import CamelsSnapshot, load_snapshot, snapshot_meta
+from utils.caching import cached_arrays, config_payload, payload_key
 
+PAINT_VERSION = 1
 
 def to_field(
     mass_map: np.ndarray,
@@ -104,3 +106,30 @@ def make_shells(
             fwhm: smooth_healpix_map(base_map, fwhm) for fwhm in fwhm_scales_deg
         }
     return results
+
+def _paint(camels_cfg: CamelsConfig, shell_cfg: ShellConfig, n_body: bool) -> dict[str, np.ndarray]:
+    snapshot = load_snapshot(
+        camels_cfg.n_body_snapshot_path if n_body else camels_cfg.hydro_snapshot_path,
+        DMO_MATTER_TYPES if n_body else HYDRO_MATTER_TYPES,
+    )
+    if shell_cfg.shell_edges[-1][1] > snapshot.box_size / 2:
+        raise ValueError(f"outer shell exceeds half the box ({snapshot.box_size / 2} Mpc/h)")
+
+    center = None if shell_cfg.center is None else np.asarray(shell_cfg.center)
+    maps = np.stack([
+        project_to_healpix(snapshot, shell_cfg.nside, r_min, r_max, center, field=None)
+        for r_min, r_max in shell_cfg.shell_edges
+    ])
+    return {
+        "maps": maps,
+        "shell_edges": np.asarray(shell_cfg.shell_edges, dtype=np.float64),
+        **{k: np.asarray(v) for k, v in snapshot_meta(snapshot).items()},
+    }
+
+def painted_shells(camels_cfg, shell_cfg, n_body: bool):
+    payload = config_payload(shell_cfg, PAINT_VERSION)
+    path = camels_cfg.painted_path(n_body, payload_key(payload))
+    arrays = cached_arrays(path, payload, lambda: _paint(camels_cfg, shell_cfg, n_body))
+    edges = [tuple(map(float, e)) for e in arrays["shell_edges"]]
+    meta = {k: float(v) for k, v in arrays.items() if k not in ("maps", "shell_edges")}
+    return dict(zip(edges, arrays["maps"])), meta

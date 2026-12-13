@@ -24,6 +24,29 @@ class CamelsSnapshotPair:
     gravity_only_snapshot: CamelsSnapshot
     baryonic_snapshot: CamelsSnapshot
 
+TWIN_FIELDS = ("box_size", "redshift", "omega_m")
+
+
+def snapshot_meta(snapshot: CamelsSnapshot) -> dict[str, float]:
+    return {
+        "total_mass": float(snapshot.masses.sum(dtype=np.float64)),
+        "box_size": snapshot.box_size,
+        "redshift": snapshot.redshift,
+        "omega_m": snapshot.omega_m,
+    }
+
+
+def check_twins(meta_nbody: dict[str, float], meta_hydro: dict[str, float], mass_rtol: float = 1e-3) -> None:
+    for name in TWIN_FIELDS:
+        a, b = meta_nbody[name], meta_hydro[name]
+        if not np.isclose(a, b):
+            raise ValueError(f"{name} differs between twins: {a} vs {b}")
+
+    mass_ratio = meta_hydro["total_mass"] / meta_nbody["total_mass"]
+    if abs(mass_ratio - 1) > mass_rtol:
+        raise ValueError(f"total mass differs between twins by {mass_ratio - 1:+.2%}; a particle type is probably missing")
+
+
 def inspect_snapshot(path: Path) -> None:
     path = Path(path)
     if not path.exists():
@@ -113,15 +136,7 @@ def load_snapshot_pair(
     gravity_only_snapshot = load_snapshot(n_body_path, dmo_types)
     baryonic_snapshot = load_snapshot(hydro_path, hydro_types)
 
-    for name in ("box_size", "redshift", "omega_m"):
-        a, b = getattr(gravity_only_snapshot, name), getattr(baryonic_snapshot, name)
-        if not np.isclose(a, b):
-            raise ValueError(f"{name} differs between twins: {a} vs {b}")
-
-    mass_ratio = baryonic_snapshot.masses.sum(dtype=np.float64) / gravity_only_snapshot.masses.sum(dtype=np.float64)
-    if abs(mass_ratio - 1) > mass_rtol:
-        raise ValueError(f"total mass differs between twins by {mass_ratio - 1:+.2%}; a particle type is probably missing")
-
+    check_twins(snapshot_meta(gravity_only_snapshot), snapshot_meta(baryonic_snapshot), mass_rtol)
     return CamelsSnapshotPair(gravity_only_snapshot=gravity_only_snapshot, baryonic_snapshot=baryonic_snapshot)
 
 

@@ -9,6 +9,8 @@ from .io import (
 
 from .spherical import (
     make_shells,
+    painted_shells,
     project_to_healpix,
-    smooth_healpix_map
+    smooth_healpix_map,
+    to_field
 )

@@ -78,10 +78,10 @@ def diagram_to_vector(
 def diagram_to_vectors(
     dgm: Diagram,
     lattice_cfg: LatticeConfig,
-    vpd_kernel,
+    vpd,
     dims: tuple[int, ...] = (0,1),
 ) -> np.ndarray:
     return np.concatenate([
-            np.asarray(diagram_to_vector(dgm, lattice_cfg, vpd_kernel, dim))
+            np.asarray(diagram_to_vector(dgm, lattice_cfg, vpd, dim))
             for dim in dims
         ])

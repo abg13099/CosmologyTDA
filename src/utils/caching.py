@@ -16,17 +16,58 @@ CACHE_VERSION = 2
 _EXCLUDED_FIELDS = ("normalize",)
 
 
+def config_payload(cfg, version: int, exclude: tuple[str, ...] = ()) -> dict:
+    payload = {k: v for k, v in asdict(cfg).items() if k not in exclude}
+    payload["_cache_version"] = version
+    return json.loads(json.dumps(payload, sort_keys=True))
+
+
 def _key_payload(cfg: VPDConfig) -> dict:
-    payload = asdict(cfg)
-    for name in _EXCLUDED_FIELDS:
-        payload.pop(name, None)
-    payload["_cache_version"] = CACHE_VERSION
-    return payload
+    return config_payload(cfg, CACHE_VERSION, exclude=_EXCLUDED_FIELDS)
+
+
+def payload_key(payload: dict) -> str:
+    blob = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
 def config_key(cfg: VPDConfig) -> str:
-    blob = json.dumps(_key_payload(cfg), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+    return payload_key(_key_payload(cfg))
+
+
+def save_npz(path: Path, arrays: dict[str, np.ndarray], payload: dict) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    with open(tmp, "wb") as f:
+        np.savez(f, config=json.dumps(payload, sort_keys=True), **arrays)
+    os.replace(tmp, path)
+    return path
+
+
+def load_npz(path: Path, payload: dict) -> dict[str, np.ndarray] | None:
+    if not path.exists():
+        return None
+    with np.load(path) as data:
+        if json.loads(str(data["config"])) != payload:
+            raise ValueError(f"cache config mismatch in {path}")
+        return {k: data[k] for k in data.files if k != "config"}
+
+
+def cached_arrays(
+    path: Path,
+    payload: dict,
+    compute: Callable[[], dict[str, np.ndarray]],
+    *,
+    use_cache: bool = True,
+) -> dict[str, np.ndarray]:
+    if use_cache:
+        arrays = load_npz(path, payload)
+        if arrays is not None:
+            return arrays
+    arrays = compute()
+    if use_cache:
+        save_npz(path, arrays, payload)
+    return arrays
 
 
 def cache_path(cfg: VPDConfig, cache_dir: Path | None = None) -> Path:

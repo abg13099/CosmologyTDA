@@ -1,4 +1,5 @@
 from .baryon_config import (
+    PhysicalDoseConfig,
     MixingConfig
 )
 
@@ -16,7 +17,8 @@ from .persistence_config import (
     TriangulationConfig,
     PersistenceConfig,
     PreprocessConfig,
-    FieldConfig
+    FieldConfig,
+    ShellConfig
 )
 
 from .vpd_config import (

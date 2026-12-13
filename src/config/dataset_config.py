@@ -35,6 +35,9 @@ class CamelsConfig:
     def preprocessed_path(self, n_body: bool) -> Path:
         return self._sim_dir(PREPROCESSED_DATA_DIR, n_body) / "healpix_shells.npz"
 
+    def painted_path(self, n_body: bool, key: str) -> Path:
+        return self._sim_dir(PREPROCESSED_DATA_DIR, n_body) / f"shells_{key}.npz"
+
     @property
     def parameter_table_path(self) -> Path:
         return (RAW_DATA_DIR / self.suite / self.volume / self.dataset_type
